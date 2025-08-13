@@ -1,0 +1,73 @@
+/* Flat Broke – Cartoony Western App Style */
+:root{
+  --bg:#1d140e; --panel:#2b1b10; --paper:#fff4dc; --ink:#eadbc6;
+  --brass:#c78b4b; --brass2:#e2b06e; --rail:#5e422d;
+  --good:#77c36b; --warn:#d9534f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 50% -220px, #3b2719 0, transparent 70%),
+    linear-gradient(#2b1b10, #1d140e);
+  min-height:100%;
+}
+.appbar{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:3px solid #3c2a1c;background:linear-gradient(#332115,#25170f);position:sticky;top:0;z-index:10}
+.logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(145deg,#e7cba4,#c78b4b);border:3px solid var(--rail);display:flex;align-items:center;justify-content:center;color:#2b1b10;font-weight:900;box-shadow:0 3px 0 var(--rail)}
+.title{font-weight:900;letter-spacing:.4px}
+.container{max-width:960px;margin:0 auto;padding:16px}
+.card{background:linear-gradient(#2b1b10,#1f140d);border:3px solid var(--rail);border-radius:16px;box-shadow:0 10px 0 var(--rail), 0 14px 20px rgba(0,0,0,.35);overflow:hidden}
+.header{padding:16px;border-bottom:3px solid var(--rail);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.h1{margin:0;font-size:1.6rem;font-weight:900;color:var(--paper)}
+.content{padding:16px}
+.btn{cursor:pointer;border:3px solid var(--rail);background:linear-gradient(#e7cba4,#c78b4b);color:#2b1b10;padding:10px 16px;border-radius:12px;font-weight:900;box-shadow:0 3px 0 var(--rail)}
+.btn:active{transform:translateY(1px)}
+.statbar{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:linear-gradient(#3a281a,#2b1b10);border:2px solid var(--rail);border-radius:10px;padding:8px 10px;font-weight:800;color:#eadbc6}
+.center{display:flex;align-items:center;justify-content:center}
+
+/* Screens */
+.screen{display:none;animation:fade .25s ease both}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Game arena */
+.arena{
+  position:relative; margin:0 auto; width:min(480px,95vw); height:min(74vh,640px);
+  border:3px solid var(--rail); border-radius:16px; overflow:hidden;
+  background:#87c9ff; /* sky fallback */
+  box-shadow: inset 0 0 60px rgba(0,0,0,.6);
+}
+
+/* Parallax layers */
+.layer{position:absolute; inset:0; background-repeat:repeat-x; background-position:0 100%; image-rendering:pixelated}
+.sky{background:linear-gradient(#87c9ff,#f6d9a6 70%, #e5b56f)}
+.mountains{background-image:linear-gradient(to top, #6d513c 0 45%, transparent 45%), linear-gradient(#6d513c,#4f3a2a); opacity:.75; transform:translateZ(0)}
+.hills{background-image:linear-gradient(to top, #5a3f2a 0 55%, transparent 55%), linear-gradient(#5a3f2a,#3d2a1c); opacity:.85}
+.ground{background-image:repeating-linear-gradient(0deg,#b3824b,#b3824b 6px,#a67342 6px,#a67342 12px); background-position:0 100%}
+
+/* Lane markers */
+.lane{position:absolute;top:0;bottom:0;width:2px;background:#3d2a1c;opacity:.5}
+.l1{left:33.33%}.l2{left:66.66%}
+
+/* Cartoony sprites (CSS boxes, can replace with images later) */
+.sprite{position:absolute; width:22%; aspect-ratio:1/1; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; border-radius:12px; border:3px solid var(--rail); font-weight:900}
+.player{background:linear-gradient(#e7cba4,#c78b4b); color:#2b1b10; box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.cactus{background:linear-gradient(#d8f3d2,#95c37f); color:#2b1b10}
+.tweed{background:linear-gradient(#f1e3d2,#c8a77f); color:#2b1b10}
+
+/* Dust puff */
+.puff{position:absolute; width:26%; aspect-ratio:1/1; transform:translate(-50%,-50%); pointer-events:none; border-radius:50%;
+background:radial-gradient(circle at 50% 50%, rgba(255,244,220,.9), rgba(255,244,220,0) 70%); animation:puff .35s ease-out forwards}
+@keyframes puff{from{opacity:.9; transform:translate(-50%,-50%) scale(.6)} to{opacity:0; transform:translate(-50%,-50%) scale(1.2)}}
+
+/* Overlay */
+.overlay{position:absolute; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; text-align:center}
+.overlay.active{display:flex}
+.box{background:linear-gradient(#2b1b10,#1e120c); border:3px solid var(--rail); border-radius:16px; padding:18px; width:min(92%,460px)}
+
+/* Controls */
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.kbd{padding:0 6px;border:2px solid var(--rail);border-radius:6px;background:#eadbc6;color:#1d140e;font-weight:900}

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cactus Dodge: Flat Broke</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<meta name="theme-color" content="#c78b4b">
+</head>
+<body>
+  <div class="appbar">
+    <div class="logo">FB</div>
+    <div class="title">Flat Broke Arcade</div>
+    <div style="margin-left:auto">
+      <button class="btn" id="installBtn" style="display:none">Install</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <h1 class="h1" id="screenTitle">Cactus Dodge</h1>
+        <div class="statbar" id="hud" style="display:none">
+          <div class="stat">Score: <span id="score">0</span></div>
+          <div class="stat">Best: <span id="best">0</span></div>
+          <div class="stat">Speed: <span id="speed">1.0x</span></div>
+          <div class="stat">Lives: <span id="lives">3</span></div>
+        </div>
+      </div>
+      <div class="content">
+
+        <!-- Splash / Menu -->
+        <section id="menu" class="screen active">
+          <div class="center" style="flex-direction:column; gap:16px; text-align:center">
+            <div style="font-size:2.2rem; font-weight:900; color:var(--paper)">Cactus Dodge</div>
+            <div style="opacity:.9">Cartoony 3‑lane chaos. Dodge cacti. Survive as long as you can.</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px">
+              <button class="btn" id="playBtn">▶️ Play</button>
+              <button class="btn" id="muteBtn">🔊 Sound: On</button>
+            </div>
+            <div style="opacity:.7; font-size:.9rem">Tip: tap left/right half of the arena to move. Or use <span class="kbd">A/←</span> & <span class="kbd">D/→</span>.</div>
+          </div>
+        </section>
+
+        <!-- Game Screen -->
+        <section id="game" class="screen">
+          <div id="arena" class="arena">
+            <div class="layer sky"></div>
+            <div class="layer mountains" id="mountains"></div>
+            <div class="layer hills" id="hills"></div>
+            <div class="layer ground" id="ground"></div>
+
+            <div class="lane l1"></div><div class="lane l2"></div>
+            <div id="player" class="sprite player">🤠</div>
+
+            <div id="gameOverlay" class="overlay">
+              <div class="box">
+                <h2 style="margin:0 0 8px">Paused</h2>
+                <p>Tap Resume to keep dodging.</p>
+                <button class="btn" id="resumeBtn">Resume</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="btn" id="leftBtn">⬅️ Left</button>
+            <button class="btn" id="rightBtn">Right ➡️</button>
+            <button class="btn" id="pauseBtn">⏸ Pause</button>
+          </div>
+        </section>
+
+        <!-- Scoreboard -->
+        <section id="scoreboard" class="screen">
+          <div class="center" style="flex-direction:column; gap:12px; text-align:center">
+            <div class="h1" style="margin-bottom:6px">Game Over</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap">
+              <div class="stat">Your Score: <strong id="finalScore">0</strong></div>
+              <div class="stat">Best Score: <strong id="bestScore">0</strong></div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px">
+              <button class="btn" id="playAgainBtn">🔁 Play Again</button>
+              <button class="btn" id="menuBtn">🏠 Menu</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+// ---------- Simple router between screens ----------
+const screens = {menu:document.getElementById('menu'), game:document.getElementById('game'), board:document.getElementById('scoreboard')};
+const screenTitle = document.getElementById('screenTitle');
+function show(name){
+  for (const k in screens){ screens[k].classList.remove('active'); }
+  if (name==='menu'){ screenTitle.textContent='Cactus Dodge'; document.getElementById('hud').style.display='none'; }
+  if (name==='game'){ screenTitle.textContent='Cactus Dodge'; document.getElementById('hud').style.display='flex'; }
+  if (name==='board'){ screenTitle.textContent='Scoreboard'; document.getElementById('hud').style.display='none'; }
+  screens[name==='board'?'board':name].classList.add('active');
+}
+
+// ---------- Audio (procedural, offline) ----------
+let AC, muted=false;
+function ctx(){ if (!AC){ AC = new (window.AudioContext||window.webkitAudioContext)(); } return AC; }
+function playBeep(freq=660, dur=0.08, vol=0.25){
+  if (muted) return;
+  const a=ctx(); const o=a.createOscillator(); const g=a.createGain();
+  o.type='square'; o.frequency.value=freq; g.gain.value=0.0001; o.connect(g); g.connect(a.destination);
+  const t=a.currentTime; g.gain.exponentialRampToValueAtTime(vol, t+0.01); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function playThud(){
+  if (muted) return;
+  const a=ctx(); const o=a.createOscillator(); const g=a.createGain();
+  o.type='triangle'; o.frequency.value=180; const t=a.currentTime; o.frequency.exponentialRampToValueAtTime(40, t+0.18);
+  g.gain.value=0.0001; o.connect(g); g.connect(a.destination);
+  g.gain.exponentialRampToValueAtTime(0.45,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+  o.start(t); o.stop(t+0.22);
+}
+function playWhistle(){
+  if (muted) return;
+  const a=ctx(); const o=a.createOscillator(); const g=a.createGain();
+  o.type='sine'; const t=a.currentTime; o.frequency.setValueAtTime(1100,t); o.frequency.exponentialRampToValueAtTime(1700, t+0.12);
+  g.gain.value=0.0001; o.connect(g); g.connect(a.destination);
+  g.gain.exponentialRampToValueAtTime(0.25, t+0.01); g.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+  o.start(t); o.stop(t+0.2);
+}
+let musicNode=null;
+function startMusic(){
+  if (muted) return;
+  const a=ctx();
+  const g=a.createGain(); g.gain.value=0.08; g.connect(a.destination);
+  const o1=a.createOscillator(); o1.type='sine'; o1.frequency.value=392; // G4
+  const o2=a.createOscillator(); o2.type='sine'; o2.frequency.value=294; // D4
+  o1.connect(g); o2.connect(g);
+  o1.start(); o2.start();
+  // simple detune pulsing
+  const l=a.createOscillator(); const lg=a.createGain(); l.frequency.value=0.8; lg.gain.value=12; l.connect(lg); lg.connect(o2.frequency);
+  l.start();
+  musicNode={g,o1,o2,l};
+}
+function stopMusic(){
+  if (musicNode){
+    const a=ctx(); const t=a.currentTime;
+    musicNode.g.gain.exponentialRampToValueAtTime(0.0001, t+0.2);
+    setTimeout(()=>{ musicNode.o1.stop(); musicNode.o2.stop(); musicNode.l.stop(); musicNode=null; }, 300);
+  }
+}
+
+// ---------- Game logic ----------
+const arena = document.getElementById('arena');
+const player = document.getElementById('player');
+const leftBtn = document.getElementById('leftBtn');
+const rightBtn = document.getElementById('rightBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const overlay = document.getElementById('gameOverlay');
+
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const speedEl = document.getElementById('speed');
+const livesEl = document.getElementById('lives');
+
+const finalScoreEl = document.getElementById('finalScore');
+const bestScoreEl = document.getElementById('bestScore');
+
+let best = Number(localStorage.getItem('cdfb_best')||0);
+bestEl.textContent = String(best);
+
+let playerLane = 1;
+const laneX = (lane)=>((lane+0.5)*(100/3));
+let obstacles = [];
+let running=false, paused=false;
+let lastTs=0, spawnTimer=0, baseSpawn=1100, baseSpeed=180, speedMult=1.0;
+let score=0, lives=3;
+
+// parallax offsets
+let hillX=0, mountX=0, groundX=0;
+const hills = document.getElementById('hills');
+const mountains = document.getElementById('mountains');
+const ground = document.getElementById('ground');
+
+function setParallax(dt){
+  groundX += dt*0.08*speedMult;
+  hillX += dt*0.025;
+  mountX += dt*0.015;
+  ground.style.backgroundPosition = (-groundX)+'px 100%';
+  hills.style.backgroundPosition = (-hillX)+'px 100%';
+  mountains.style.backgroundPosition = (-mountX)+'px 100%';
+}
+
+function positionPlayer(){
+  const y=arena.clientHeight*0.9;
+  player.style.left = laneX(playerLane)+'%';
+  player.style.top = y+'px';
+}
+
+function puff(){
+  const p=document.createElement('div');
+  p.className='puff'; p.style.left=laneX(playerLane)+'%'; p.style.top=(arena.clientHeight*0.92)+'px';
+  arena.appendChild(p); setTimeout(()=>p.remove(), 380);
+}
+
+function spawnObstacle(){
+  const o=document.createElement('div');
+  const r=Math.random();
+  o.className='sprite '+(r<0.85?'cactus':'tweed');
+  o.textContent = r<0.85?'🌵':'🌀';
+  o.dataset.lane=String(Math.floor(Math.random()*3));
+  o.style.left=laneX(Number(o.dataset.lane))+'%'; o.style.top='-30px';
+  arena.appendChild(o);
+  obstacles.push({el:o, y:-30});
+}
+
+function resetGame(){
+  obstacles.forEach(o=>o.el.remove()); obstacles=[];
+  score=0; lives=3; speedMult=1.0; baseSpawn=1100; baseSpeed=180; spawnTimer=0;
+  scoreEl.textContent='0'; speedEl.textContent=speedMult.toFixed(1)+'x'; livesEl.textContent=String(lives);
+  positionPlayer();
+}
+
+function gameOver(){
+  running=false; stopMusic();
+  finalScoreEl.textContent=String(score);
+  if (score>best){ best=score; localStorage.setItem('cdfb_best', String(best)); }
+  bestScoreEl.textContent=String(best);
+  show('board');
+}
+
+function update(dt){
+  setParallax(dt);
+  // difficulty
+  speedMult += dt*0.00006;
+  baseSpawn = Math.max(450, 1100 - score*2);
+  speedEl.textContent = speedMult.toFixed(1)+'x';
+
+  // spawn
+  spawnTimer -= dt;
+  if (spawnTimer<=0){ spawnObstacle(); spawnTimer=baseSpawn; }
+
+  // move obstacles
+  const fall = baseSpeed * speedMult * (dt/1000);
+  const h = arena.clientHeight;
+  for (let i=obstacles.length-1; i>=0; i--){
+    const o=obstacles[i];
+    o.y += fall; o.el.style.top=o.y+'px';
+
+    // collision window
+    if (o.y > h-120 && o.y < h-40){
+      const lane=Number(o.el.dataset.lane);
+      if (lane===playerLane){
+        o.el.remove(); obstacles.splice(i,1);
+        lives -= 1; livesEl.textContent=String(lives);
+        playThud();
+        if (lives<=0) return gameOver();
+        continue;
+      }
+    }
+    if (o.y > h+30){
+      score+=1; scoreEl.textContent=String(score);
+      playBeep(700,0.06,0.18);
+      o.el.remove(); obstacles.splice(i,1);
+    }
+  }
+}
+
+function loop(ts){
+  if (!running || paused){ lastTs=ts; return; }
+  const dt = ts - lastTs; lastTs=ts;
+  update(dt);
+  requestAnimationFrame(loop);
+}
+
+// Controls
+function moveLeft(){ if (!running||paused) return; playerLane=Math.max(0, playerLane-1); positionPlayer(); puff(); playBeep(520,0.05,0.12); }
+function moveRight(){ if (!running||paused) return; playerLane=Math.min(2, playerLane+1); positionPlayer(); puff(); playBeep(520,0.05,0.12); }
+
+leftBtn.addEventListener('click', moveLeft, {passive:true});
+rightBtn.addEventListener('click', moveRight, {passive:true});
+arena.addEventListener('touchstart', (e)=>{
+  const rect=arena.getBoundingClientRect(); const x=e.touches[0].clientX - rect.left;
+  if (x < rect.width/2) moveLeft(); else moveRight();
+}, {passive:true});
+window.addEventListener('keydown', (e)=>{
+  if (e.key==='ArrowLeft' || e.key==='a') moveLeft();
+  if (e.key==='ArrowRight' || e.key==='d') moveRight();
+  if (e.key===' ' && !running) startGame();
+  if (e.key==='Escape' && running) togglePause();
+});
+
+function startGame(){
+  resetGame(); running=true; paused=false; lastTs=performance.now(); startMusic(); playWhistle(); requestAnimationFrame(loop); show('game');
+}
+function togglePause(){
+  if (!running) return;
+  paused=!paused;
+  overlay.classList.toggle('active', paused);
+  if (!paused){ lastTs=performance.now(); requestAnimationFrame(loop); }
+}
+
+pauseBtn.addEventListener('click', togglePause);
+resumeBtn.addEventListener('click', togglePause);
+
+// Menu buttons
+document.getElementById('playBtn').addEventListener('click', ()=>{ if (muted) { /* resume context on first touch */ } startGame(); });
+document.getElementById('playAgainBtn').addEventListener('click', startGame);
+document.getElementById('menuBtn').addEventListener('click', ()=>{ stopMusic(); show('menu'); });
+
+// Mute
+const muteBtn=document.getElementById('muteBtn');
+muteBtn.addEventListener('click', ()=>{ muted=!muted; muteBtn.textContent = muted?'🔇 Sound: Off':'🔊 Sound: On'; if (muted) stopMusic(); else if (running && !paused) startMusic(); });
+
+// Install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt=e; const btn=document.getElementById('installBtn'); btn.style.display='inline-block'; btn.onclick=async()=>{ deferredPrompt.prompt(); deferredPrompt=null; btn.style.display='none'; }; });
+
+// Init
+show('menu'); positionPlayer(); bestEl.textContent=String(best);
+
+// Service worker
+if ('serviceWorker' in navigator){ window.addEventListener('load', ()=>navigator.serviceWorker.register('service-worker.js')); }
+</script>
+</body>
+</html>
